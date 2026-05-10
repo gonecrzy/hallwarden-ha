@@ -1,0 +1,11 @@
+{
+  "domain": "hallwarden",
+  "name": "Hallwarden",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://git.home.gonecrzy.com/gonecrzy69/hallwarden",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://git.home.gonecrzy.com/gonecrzy69/hallwarden/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

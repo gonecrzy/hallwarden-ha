@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hallwarden",
+        "description": "Connect Home Assistant to the local Hallwarden API.",
+        "data": {
+          "api_url": "API URL",
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid API token",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This Hallwarden instance is already configured"
+    }
+  }
+}
