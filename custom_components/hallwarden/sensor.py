@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .coordinator import (
     HallwardenDataCoordinator,
     household_reminder_count,
+    instance_id,
     reminder_count_for_child,
 )
 
@@ -22,7 +23,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator: HallwardenDataCoordinator = entry.runtime_data
     entities: list[SensorEntity] = [HouseholdReminderCountSensor(coordinator, entry.entry_id)]
-    for child in coordinator.data.get("children", []):
+    for child in coordinator.data.get("summary", {}).get("children", []):
         entities.append(ChildReminderCountSensor(coordinator, entry.entry_id, child))
     async_add_entities(entities)
 
@@ -36,7 +37,9 @@ class ChildReminderCountSensor(CoordinatorEntity[HallwardenDataCoordinator], Sen
         super().__init__(coordinator)
         self._child_id = int(child["id"])
         self._attr_name = f"{child['name']} chore reminder count"
-        self._attr_unique_id = f"hallwarden_{entry_id}_child_{self._child_id}_reminder_count"
+        self._attr_unique_id = (
+            f"{instance_id(coordinator.data, entry_id)}_child_{self._child_id}_reminder_count"
+        )
 
     @property
     def native_value(self) -> int:
@@ -49,7 +52,9 @@ class HouseholdReminderCountSensor(CoordinatorEntity[HallwardenDataCoordinator],
 
     def __init__(self, coordinator: HallwardenDataCoordinator, entry_id: str) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"hallwarden_{entry_id}_household_reminder_count"
+        self._attr_unique_id = (
+            f"{instance_id(coordinator.data, entry_id)}_household_reminder_count"
+        )
 
     @property
     def native_value(self) -> int:

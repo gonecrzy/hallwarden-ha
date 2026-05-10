@@ -33,37 +33,31 @@ class HallwardenDataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            return await self.client.async_get_dashboard()
+            system = await self.client.async_get_system()
+            if int(system.get("api_version", 0)) != 1:
+                raise UpdateFailed("unsupported Hallwarden API version")
+            summary = await self.client.async_get_ha_summary()
+            return {"system": system, "summary": summary}
+        except PermissionError as error:
+            raise UpdateFailed("invalid Hallwarden API token") from error
         except Exception as error:  # noqa: BLE001
             raise UpdateFailed(str(error)) from error
 
 
+def _summary(data: dict[str, Any]) -> dict[str, Any]:
+    return data.get("summary", data)
+
+
 def reminder_count_for_child(data: dict[str, Any], child_id: int) -> int:
-    for child in data.get("children", []):
+    for child in _summary(data).get("children", []):
         if int(child.get("id")) == int(child_id):
-            if "reminder_pending_count" in child:
-                return int(child["reminder_pending_count"])
-            return sum(
-                1
-                for chore in child.get("chores", [])
-                if chore.get("reminder_enabled") and chore.get("status") == "pending"
-            )
+            return int(child.get("reminder_pending_count", 0))
     return 0
 
 
 def household_reminder_count(data: dict[str, Any]) -> int:
-    seen_occurrences: set[int] = set()
-    count = 0
-    for child in data.get("children", []):
-        for chore in child.get("chores", []):
-            occurrence_id = int(chore.get("occurrence_id"))
-            if occurrence_id in seen_occurrences:
-                continue
-            seen_occurrences.add(occurrence_id)
-            if (
-                chore.get("assignment_kind") == "household"
-                and chore.get("reminder_enabled")
-                and chore.get("status") == "pending"
-            ):
-                count += 1
-    return count
+    return int(_summary(data).get("household", {}).get("reminder_pending_count", 0))
+
+
+def instance_id(data: dict[str, Any], fallback: str) -> str:
+    return str(data.get("system", {}).get("instance_id") or fallback)

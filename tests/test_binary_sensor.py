@@ -9,29 +9,20 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 async def test_child_and_household_problem_binary_sensors(
-    hass, config_entry_data, dashboard_payload
+    hass, config_entry_data, system_payload, ha_summary_payload
 ):
-    payload = dashboard_payload.copy()
-    payload["children"] = [child.copy() for child in dashboard_payload["children"]]
-    payload["children"][0]["chores"] = [*dashboard_payload["children"][0]["chores"]]
-    payload["children"][0]["chores"].append(
-        {
-            "occurrence_id": 201,
-            "title": "Take out trash",
-            "assignment_kind": "household",
-            "status": "pending",
-            "has_checklist": False,
-            "can_complete": True,
-            "reminder_enabled": True,
-        }
-    )
-
     entry = MockConfigEntry(domain=DOMAIN, data=config_entry_data, entry_id="abc123")
     entry.add_to_hass(hass)
 
-    with patch(
-        "custom_components.hallwarden.api.HallwardenApiClient.async_get_dashboard",
-        return_value=payload,
+    with (
+        patch(
+            "custom_components.hallwarden.api.HallwardenApiClient.async_get_system",
+            return_value=system_payload,
+        ),
+        patch(
+            "custom_components.hallwarden.api.HallwardenApiClient.async_get_ha_summary",
+            return_value=ha_summary_payload,
+        ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -52,6 +43,6 @@ async def test_child_and_household_problem_binary_sensors(
     ava_registry = registry.async_get("binary_sensor.ava_chore_reminders_pending")
     household_registry = registry.async_get("binary_sensor.household_chore_reminders_pending")
     assert ava_registry is not None
-    assert ava_registry.unique_id == "hallwarden_abc123_child_1_reminders_pending"
+    assert ava_registry.unique_id == "hallwarden-household-1_child_1_reminders_pending"
     assert household_registry is not None
-    assert household_registry.unique_id == "hallwarden_abc123_household_reminders_pending"
+    assert household_registry.unique_id == "hallwarden-household-1_household_reminders_pending"

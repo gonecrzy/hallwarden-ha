@@ -27,7 +27,9 @@ class HallwardenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 async_get_clientsession(self.hass), api_url, user_input[CONF_API_TOKEN]
             )
             try:
-                await client.async_get_dashboard()
+                system = await client.async_get_system()
+                if int(system.get("api_version", 0)) != 1:
+                    raise ConnectionError("unsupported Hallwarden API version")
             except PermissionError:
                 errors["base"] = "invalid_auth"
             except ConnectionError:

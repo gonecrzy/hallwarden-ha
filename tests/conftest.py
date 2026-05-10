@@ -61,6 +61,61 @@ def dashboard_payload():
 
 
 @pytest.fixture
+def system_payload():
+    return {
+        "app_name": "Hallwarden",
+        "app_version": "0.1.0",
+        "api_version": 1,
+        "instance_id": "hallwarden-household-1",
+        "date": "2026-05-10",
+        "timezone": "America/Chicago",
+        "features": {
+            "dashboard": True,
+            "ha_summary": True,
+            "checklist_actions": True,
+            "occurrence_completion": True,
+        },
+    }
+
+
+@pytest.fixture
+def ha_summary_payload():
+    return {
+        "api_version": 1,
+        "instance_id": "hallwarden-household-1",
+        "date": "2026-05-10",
+        "timezone": "America/Chicago",
+        "household": {
+            "entity_key": "household",
+            "reminder_pending_count": 1,
+            "overdue_count": 0,
+        },
+        "children": [
+            {
+                "id": 1,
+                "entity_key": "child_1",
+                "name": "Ava",
+                "color": "blue",
+                "reminder_pending_count": 1,
+                "overdue_count": 0,
+                "required_pending_count": 2,
+                "next_pending_titles": ["Unload dishwasher"],
+            },
+            {
+                "id": 2,
+                "entity_key": "child_2",
+                "name": "Ben",
+                "color": "green",
+                "reminder_pending_count": 0,
+                "overdue_count": 0,
+                "required_pending_count": 0,
+                "next_pending_titles": [],
+            },
+        ],
+    }
+
+
+@pytest.fixture
 def config_entry_data():
     return {
         "api_url": "http://hallwarden.local:3000",
