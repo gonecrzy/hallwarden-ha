@@ -36,7 +36,7 @@ class HallwardenDataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             system = await self.client.async_get_system()
             if int(system.get("api_version", 0)) != 1:
                 raise UpdateFailed("unsupported Hallwarden API version")
-            summary = await self.client.async_get_ha_summary()
+            summary = await self.client.async_get_ha_summary(self.hass.config.time_zone)
             return {"system": system, "summary": summary}
         except PermissionError as error:
             raise UpdateFailed("invalid Hallwarden API token") from error

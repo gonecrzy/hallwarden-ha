@@ -14,15 +14,17 @@ class HallwardenApiClient:
     async def async_get_system(self) -> dict[str, Any]:
         return await self._get_json("/api/v1/system")
 
-    async def async_get_ha_summary(self) -> dict[str, Any]:
-        return await self._get_json("/api/v1/ha/summary")
+    async def async_get_ha_summary(self, timezone: str | None = None) -> dict[str, Any]:
+        params = {"timezone": timezone} if timezone else None
+        return await self._get_json("/api/v1/ha/summary", params=params)
 
     async def async_get_dashboard(self) -> dict[str, Any]:
         return await self._get_json("/api/v1/dashboard")
 
-    async def _get_json(self, path: str) -> dict[str, Any]:
+    async def _get_json(self, path: str, params: dict[str, str] | None = None) -> dict[str, Any]:
         async with self._session.get(
             f"{self._api_url}{path}",
+            params=params,
             headers={
                 "Accept": "application/json",
                 "Authorization": f"Bearer {self._api_token}",

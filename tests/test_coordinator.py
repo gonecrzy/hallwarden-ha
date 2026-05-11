@@ -8,7 +8,7 @@ async def test_coordinator_fetches_system_and_summary(hass, system_payload, ha_s
         async def async_get_system(self):
             return system_payload
 
-        async def async_get_ha_summary(self):
+        async def async_get_ha_summary(self, timezone=None):
             return ha_summary_payload
 
     coordinator = HallwardenDataCoordinator(hass, FakeClient())
@@ -24,7 +24,7 @@ async def test_coordinator_rejects_unsupported_api_version(
         async def async_get_system(self):
             return {**system_payload, "api_version": 2}
 
-        async def async_get_ha_summary(self):
+        async def async_get_ha_summary(self, timezone=None):
             return ha_summary_payload
 
     coordinator = HallwardenDataCoordinator(hass, FakeClient())
@@ -48,3 +48,23 @@ async def test_household_reminder_count(ha_summary_payload, system_payload):
 
     data = {"system": system_payload, "summary": ha_summary_payload}
     assert household_reminder_count(data) == 1
+
+
+async def test_coordinator_requests_summary_using_home_assistant_timezone(
+    hass, system_payload, ha_summary_payload
+):
+    requested_timezones = []
+    hass.config.time_zone = "America/Denver"
+
+    class FakeClient:
+        async def async_get_system(self):
+            return system_payload
+
+        async def async_get_ha_summary(self, timezone=None):
+            requested_timezones.append(timezone)
+            return ha_summary_payload
+
+    coordinator = HallwardenDataCoordinator(hass, FakeClient())
+    await coordinator.async_refresh()
+
+    assert requested_timezones == ["America/Denver"]
