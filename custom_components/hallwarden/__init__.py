@@ -7,6 +7,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import HallwardenApiClient
 from .const import CONF_API_TOKEN, CONF_API_URL, DOMAIN, PLATFORMS
 from .coordinator import HallwardenDataCoordinator
+from .services import async_setup_services
 
 type HallwardenConfigEntry = ConfigEntry[HallwardenDataCoordinator]
 
@@ -21,6 +22,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HallwardenConfigEntry) -
     entry.runtime_data = coordinator
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    async_setup_services(hass)
     return True
 
 

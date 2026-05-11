@@ -1,1 +1,85 @@
-{}
+get_dashboard:
+  name: Get dashboard
+  description: Return the Hallwarden dashboard payload for the card.
+  fields:
+    timezone:
+      name: Timezone
+      description: IANA timezone name from the viewing client.
+      required: false
+      selector:
+        text:
+
+get_occurrence:
+  name: Get occurrence
+  description: Return occurrence detail and checklist state.
+  fields:
+    occurrence_id:
+      name: Occurrence ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    child_id:
+      name: Child ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+update_checklist:
+  name: Update checklist
+  description: Update a checklist item and return refreshed occurrence detail.
+  fields:
+    occurrence_id:
+      name: Occurrence ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    item_id:
+      name: Checklist item ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    child_id:
+      name: Child ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    checked:
+      name: Checked
+      required: true
+      selector:
+        boolean:
+
+complete_occurrence:
+  name: Complete occurrence
+  description: Complete an occurrence and return a refreshed dashboard payload.
+  fields:
+    occurrence_id:
+      name: Occurrence ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    completed_by_child_id:
+      name: Completed by child ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    timezone:
+      name: Timezone
+      description: IANA timezone name from the viewing client.
+      required: false
+      selector:
+        text:

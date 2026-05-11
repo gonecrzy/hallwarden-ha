@@ -61,6 +61,22 @@ def dashboard_payload():
 
 
 @pytest.fixture
+def occurrence_payload():
+    return {
+        "occurrence_id": 101,
+        "title": "Unload dishwasher",
+        "status": "pending",
+        "assigned_child_id": 1,
+        "is_household": False,
+        "can_complete": False,
+        "checklist": [
+            {"id": 201, "label": "Top rack", "required": True, "completed": False},
+            {"id": 202, "label": "Bottom rack", "required": True, "completed": False},
+        ],
+    }
+
+
+@pytest.fixture
 def system_payload():
     return {
         "app_name": "Hallwarden",
