@@ -5,7 +5,6 @@ import json
 import aiohttp
 import pytest
 from aresponses import ResponsesMockServer
-
 from custom_components.hallwarden.api import HallwardenApiClient
 
 

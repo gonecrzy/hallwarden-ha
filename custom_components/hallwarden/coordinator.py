@@ -55,6 +55,18 @@ def reminder_count_for_child(data: dict[str, Any], child_id: int) -> int:
     return 0
 
 
+def child_name_for_child(data: dict[str, Any], child_id: int, fallback: str) -> str:
+    for child in _summary(data).get("children", []):
+        if int(child.get("id")) == int(child_id):
+            return str(child.get("name") or fallback)
+    return fallback
+
+
+def child_entity_key(child: dict[str, Any]) -> str:
+    child_id = int(child["id"])
+    return str(child.get("entity_key") or f"child_{child_id}")
+
+
 def household_reminder_count(data: dict[str, Any]) -> int:
     return int(_summary(data).get("household", {}).get("reminder_pending_count", 0))
 

@@ -10,6 +10,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import (
     HallwardenDataCoordinator,
+    child_entity_key,
+    child_name_for_child,
     household_reminder_count,
     instance_id,
     reminder_count_for_child,
@@ -41,10 +43,20 @@ class ChildReminderPendingBinarySensor(
     ) -> None:
         super().__init__(coordinator)
         self._child_id = int(child["id"])
-        self._attr_name = f"{child['name']} chore reminders pending"
+        self._fallback_name = str(child["name"])
+        self.internal_integration_suggested_object_id = (
+            f"{child_entity_key(child)}_chore_reminders_pending"
+        )
         self._attr_unique_id = (
             f"{instance_id(coordinator.data, entry_id)}_child_{self._child_id}_reminders_pending"
         )
+
+    @property
+    def name(self) -> str:
+        child_name = child_name_for_child(
+            self.coordinator.data, self._child_id, self._fallback_name
+        )
+        return f"{child_name} chore reminders pending"
 
     @property
     def is_on(self) -> bool:

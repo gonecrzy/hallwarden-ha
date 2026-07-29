@@ -9,7 +9,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 class FakeClient:
-    def __init__(self, dashboard_payload: dict[str, Any], occurrence_payload: dict[str, Any]) -> None:
+    def __init__(
+        self, dashboard_payload: dict[str, Any], occurrence_payload: dict[str, Any]
+    ) -> None:
         self.dashboard_payload = dashboard_payload
         self.occurrence_payload = occurrence_payload
         self.dashboard_timezones: list[str | None] = []

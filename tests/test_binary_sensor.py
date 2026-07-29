@@ -28,19 +28,23 @@ async def test_child_and_household_problem_binary_sensors(
     await hass.async_block_till_done()
 
     ava = hass.states.get("binary_sensor.ava_chore_reminders_pending")
-    ben = hass.states.get("binary_sensor.ben_chore_reminders_pending")
+    ava_by_key = hass.states.get("binary_sensor.child_1_chore_reminders_pending")
+    ben_by_key = hass.states.get("binary_sensor.child_2_chore_reminders_pending")
     household = hass.states.get("binary_sensor.household_chore_reminders_pending")
 
-    assert ava is not None
-    assert ava.state == "on"
-    assert ava.attributes["device_class"] == BinarySensorDeviceClass.PROBLEM
-    assert ben is not None
-    assert ben.state == "off"
+    assert ava is None
+    assert ava_by_key is not None
+    assert ava_by_key.state == "on"
+    assert ava_by_key.attributes["friendly_name"] == "Ava chore reminders pending"
+    assert ava_by_key.attributes["device_class"] == BinarySensorDeviceClass.PROBLEM
+    assert ben_by_key is not None
+    assert ben_by_key.state == "off"
+    assert ben_by_key.attributes["friendly_name"] == "Ben chore reminders pending"
     assert household is not None
     assert household.state == "on"
 
     registry = er.async_get(hass)
-    ava_registry = registry.async_get("binary_sensor.ava_chore_reminders_pending")
+    ava_registry = registry.async_get("binary_sensor.child_1_chore_reminders_pending")
     household_registry = registry.async_get("binary_sensor.household_chore_reminders_pending")
     assert ava_registry is not None
     assert ava_registry.unique_id == "hallwarden-household-1_child_1_reminders_pending"

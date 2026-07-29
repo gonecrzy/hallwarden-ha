@@ -27,15 +27,22 @@ async def test_child_and_household_count_sensors(
     await hass.async_block_till_done()
 
     ava = hass.states.get("sensor.ava_chore_reminder_count")
+    ava_by_key = hass.states.get("sensor.child_1_chore_reminder_count")
+    ben_by_key = hass.states.get("sensor.child_2_chore_reminder_count")
     household = hass.states.get("sensor.household_chore_reminder_count")
 
-    assert ava is not None
-    assert ava.state == "1"
+    assert ava is None
+    assert ava_by_key is not None
+    assert ava_by_key.state == "1"
+    assert ava_by_key.attributes["friendly_name"] == "Ava chore reminder count"
+    assert ben_by_key is not None
+    assert ben_by_key.state == "0"
+    assert ben_by_key.attributes["friendly_name"] == "Ben chore reminder count"
     assert household is not None
     assert household.state == "1"
 
     registry = er.async_get(hass)
-    ava_registry = registry.async_get("sensor.ava_chore_reminder_count")
+    ava_registry = registry.async_get("sensor.child_1_chore_reminder_count")
     household_registry = registry.async_get("sensor.household_chore_reminder_count")
     assert ava_registry is not None
     assert ava_registry.unique_id == "hallwarden-household-1_child_1_reminder_count"
