@@ -8,6 +8,12 @@ get_dashboard:
       required: false
       selector:
         text:
+    include_completed:
+      name: Include completed
+      description: Return today's completed chores along with pending chores.
+      required: false
+      selector:
+        boolean:
 
 get_occurrence:
   name: Get occurrence
@@ -83,3 +89,9 @@ complete_occurrence:
       required: false
       selector:
         text:
+    include_completed:
+      name: Include completed
+      description: Return today's completed chores in the refreshed dashboard.
+      required: false
+      selector:
+        boolean:

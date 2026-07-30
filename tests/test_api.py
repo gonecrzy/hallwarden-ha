@@ -67,6 +67,34 @@ async def test_dashboard_forwards_client_timezone(socket_enabled, aresponses: Re
     assert request.query["timezone"] == "America/Chicago"
 
 
+async def test_dashboard_forwards_include_completed(
+    socket_enabled, aresponses: ResponsesMockServer
+):
+    aresponses.add(
+        "hallwarden.local:3000",
+        "/api/v1/dashboard",
+        "GET",
+        aresponses.Response(
+            status=200,
+            text='{"ok": true}',
+            headers={"Content-Type": "application/json"},
+        ),
+    )
+    async with aiohttp.ClientSession() as session:
+        client = HallwardenApiClient(
+            session, "http://hallwarden.local:3000", "secret-token"
+        )
+
+        result = await client.async_get_dashboard(
+            "America/Chicago", include_completed=True
+        )
+
+    assert result == {"ok": True}
+    request = aresponses.history[0].request
+    assert request.query["timezone"] == "America/Chicago"
+    assert request.query["include_completed"] == "true"
+
+
 async def test_occurrence_detail_forwards_child_id(
     socket_enabled, aresponses: ResponsesMockServer, occurrence_payload
 ):

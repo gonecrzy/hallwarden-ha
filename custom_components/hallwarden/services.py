@@ -30,9 +30,15 @@ def _optional_timezone(call: ServiceCall) -> str | None:
     return str(timezone) if timezone else None
 
 
+def _include_completed(call: ServiceCall) -> bool:
+    return bool(call.data.get("include_completed", False))
+
+
 async def _get_dashboard(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
     coordinator = _coordinator(hass)
-    return await coordinator.client.async_get_dashboard(_optional_timezone(call))
+    return await coordinator.client.async_get_dashboard(
+        _optional_timezone(call), include_completed=_include_completed(call)
+    )
 
 
 async def _get_occurrence(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
@@ -60,7 +66,9 @@ async def _complete_occurrence(hass: HomeAssistant, call: ServiceCall) -> dict[s
         int(call.data["occurrence_id"]),
         int(call.data["completed_by_child_id"]),
     )
-    return await coordinator.client.async_get_dashboard(_optional_timezone(call))
+    return await coordinator.client.async_get_dashboard(
+        _optional_timezone(call), include_completed=_include_completed(call)
+    )
 
 
 def async_setup_services(hass: HomeAssistant) -> None:
@@ -83,7 +91,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN,
         SERVICE_GET_DASHBOARD,
         handle_get_dashboard,
-        schema=vol.Schema({vol.Optional("timezone"): cv.string}),
+        schema=vol.Schema(
+            {
+                vol.Optional("timezone"): cv.string,
+                vol.Optional("include_completed"): cv.boolean,
+            }
+        ),
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
@@ -121,6 +134,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 vol.Required("occurrence_id"): cv.positive_int,
                 vol.Required("completed_by_child_id"): cv.positive_int,
                 vol.Optional("timezone"): cv.string,
+                vol.Optional("include_completed"): cv.boolean,
             }
         ),
         supports_response=SupportsResponse.ONLY,

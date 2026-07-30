@@ -18,8 +18,14 @@ class HallwardenApiClient:
         params = {"timezone": timezone} if timezone else None
         return await self._get_json("/api/v1/ha/summary", params=params)
 
-    async def async_get_dashboard(self, timezone: str | None = None) -> dict[str, Any]:
-        params = {"timezone": timezone} if timezone else None
+    async def async_get_dashboard(
+        self, timezone: str | None = None, include_completed: bool = False
+    ) -> dict[str, Any]:
+        params = {}
+        if timezone:
+            params["timezone"] = timezone
+        if include_completed:
+            params["include_completed"] = "true"
         return await self._get_json("/api/v1/dashboard", params=params)
 
     async def async_get_occurrence(self, occurrence_id: int, child_id: int) -> dict[str, Any]:

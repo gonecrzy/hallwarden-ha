@@ -14,7 +14,7 @@ class FakeClient:
     ) -> None:
         self.dashboard_payload = dashboard_payload
         self.occurrence_payload = occurrence_payload
-        self.dashboard_timezones: list[str | None] = []
+        self.dashboard_calls: list[tuple[str | None, bool]] = []
         self.detail_calls: list[tuple[int, int]] = []
         self.checklist_calls: list[tuple[int, int, bool]] = []
         self.complete_calls: list[tuple[int, int]] = []
@@ -25,8 +25,8 @@ class FakeClient:
     async def async_get_ha_summary(self, timezone=None):
         return {"api_version": 1, "children": [], "household": {}}
 
-    async def async_get_dashboard(self, timezone=None):
-        self.dashboard_timezones.append(timezone)
+    async def async_get_dashboard(self, timezone=None, include_completed=False):
+        self.dashboard_calls.append((timezone, include_completed))
         return self.dashboard_payload
 
     async def async_get_occurrence(self, occurrence_id, child_id):
@@ -70,13 +70,13 @@ async def test_get_dashboard_service_auto_picks_single_entry(
     response = await hass.services.async_call(
         DOMAIN,
         "get_dashboard",
-        {"timezone": "America/Chicago"},
+        {"timezone": "America/Chicago", "include_completed": True},
         blocking=True,
         return_response=True,
     )
 
     assert response == dashboard_payload
-    assert client.dashboard_timezones == ["America/Chicago"]
+    assert client.dashboard_calls == [("America/Chicago", True)]
 
 
 async def test_get_occurrence_service_uses_ids(hass, dashboard_payload, occurrence_payload):
@@ -136,6 +136,7 @@ async def test_complete_occurrence_service_returns_refreshed_dashboard(
             "occurrence_id": 101,
             "completed_by_child_id": 1,
             "timezone": "America/Chicago",
+            "include_completed": True,
         },
         blocking=True,
         return_response=True,
@@ -143,7 +144,7 @@ async def test_complete_occurrence_service_returns_refreshed_dashboard(
 
     assert response == dashboard_payload
     assert client.complete_calls == [(101, 1)]
-    assert client.dashboard_timezones == ["America/Chicago"]
+    assert client.dashboard_calls == [("America/Chicago", True)]
 
 
 async def test_services_error_when_no_entry(hass):
