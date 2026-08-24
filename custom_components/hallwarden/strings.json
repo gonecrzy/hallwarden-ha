@@ -16,7 +16,8 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "This Hallwarden instance is already configured"
+      "already_configured": "This Hallwarden instance is already configured",
+      "single_instance_allowed": "Only one Hallwarden instance can be configured."
     }
   }
 }
