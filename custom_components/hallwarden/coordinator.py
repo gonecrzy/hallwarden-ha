@@ -75,6 +75,13 @@ def child_name_for_child(data: dict[str, Any], child_id: int, fallback: str) -> 
     return fallback
 
 
+def child_is_active(data: dict[str, Any], child_id: int) -> bool:
+    return any(
+        int(child.get("id")) == int(child_id)
+        for child in _summary(data).get("children", [])
+    )
+
+
 def child_entity_key(child: dict[str, Any]) -> str:
     child_id = int(child["id"])
     return str(child.get("entity_key") or f"child_{child_id}")
