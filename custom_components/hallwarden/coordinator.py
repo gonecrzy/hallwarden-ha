@@ -31,6 +31,19 @@ class HallwardenDataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.client = client
 
+    async def async_refresh_summary(self) -> None:
+        """Refresh mutable reminder state without refetching immutable system metadata."""
+        try:
+            summary = await self.client.async_get_ha_summary(self.hass.config.time_zone)
+        except Exception as error:  # noqa: BLE001
+            raise UpdateFailed(str(error)) from error
+
+        if self.data is None:
+            await self.async_refresh()
+            return
+
+        self.async_set_updated_data({"system": self.data["system"], "summary": summary})
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             system = await self.client.async_get_system()

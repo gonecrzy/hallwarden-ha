@@ -45,6 +45,13 @@ class FakeClient:
 class FakeCoordinator:
     def __init__(self, client):
         self.client = client
+        self.summary_refresh_calls = 0
+        self.summary_refresh_error: Exception | None = None
+
+    async def async_refresh_summary(self):
+        self.summary_refresh_calls += 1
+        if self.summary_refresh_error is not None:
+            raise self.summary_refresh_error
 
 
 async def add_loaded_entry(hass, entry_id: str, client: FakeClient):
@@ -118,6 +125,7 @@ async def test_update_checklist_service_returns_refreshed_detail(
     assert response == occurrence_payload
     assert client.checklist_calls == [(101, 201, True)]
     assert client.detail_calls == [(101, 1)]
+    assert hass.data[DOMAIN]["abc123"].summary_refresh_calls == 1
 
 
 async def test_complete_occurrence_service_returns_refreshed_dashboard(
@@ -145,6 +153,73 @@ async def test_complete_occurrence_service_returns_refreshed_dashboard(
     assert response == dashboard_payload
     assert client.complete_calls == [(101, 1)]
     assert client.dashboard_calls == [("America/Chicago", True)]
+    assert hass.data[DOMAIN]["abc123"].summary_refresh_calls == 1
+
+
+@pytest.mark.parametrize(
+    ("service", "data"),
+    [
+        (
+            "update_checklist",
+            {"occurrence_id": 101, "item_id": 201, "child_id": 1, "checked": True},
+        ),
+        ("complete_occurrence", {"occurrence_id": 101, "completed_by_child_id": 1}),
+    ],
+)
+async def test_successful_mutation_preserves_response_when_summary_refresh_fails(
+    hass, dashboard_payload, occurrence_payload, service, data, caplog
+):
+    client = FakeClient(dashboard_payload, occurrence_payload)
+    await add_loaded_entry(hass, "abc123", client)
+    coordinator = hass.data[DOMAIN]["abc123"]
+    coordinator.summary_refresh_error = RuntimeError("summary unavailable")
+
+    from custom_components.hallwarden.services import async_setup_services
+
+    async_setup_services(hass)
+    response = await hass.services.async_call(
+        DOMAIN, service, data, blocking=True, return_response=True
+    )
+
+    assert response == (occurrence_payload if service == "update_checklist" else dashboard_payload)
+    assert coordinator.summary_refresh_calls == 1
+    assert "Hallwarden summary refresh after mutation failed" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("service", "data", "client_method"),
+    [
+        (
+            "update_checklist",
+            {"occurrence_id": 101, "item_id": 201, "child_id": 1, "checked": True},
+            "async_update_checklist",
+        ),
+        (
+            "complete_occurrence",
+            {"occurrence_id": 101, "completed_by_child_id": 1},
+            "async_complete_occurrence",
+        ),
+    ],
+)
+async def test_failed_mutation_does_not_refresh_coordinator(
+    hass, dashboard_payload, occurrence_payload, service, data, client_method
+):
+    client = FakeClient(dashboard_payload, occurrence_payload)
+    await add_loaded_entry(hass, "abc123", client)
+    coordinator = hass.data[DOMAIN]["abc123"]
+
+    async def fail_mutation(*args):
+        raise RuntimeError("mutation failed")
+
+    setattr(client, client_method, fail_mutation)
+
+    from custom_components.hallwarden.services import async_setup_services
+
+    async_setup_services(hass)
+    with pytest.raises(RuntimeError, match="mutation failed"):
+        await hass.services.async_call(DOMAIN, service, data, blocking=True, return_response=True)
+
+    assert coordinator.summary_refresh_calls == 0
 
 
 async def test_services_error_when_no_entry(hass):
