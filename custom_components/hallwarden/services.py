@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -14,6 +15,7 @@ SERVICE_GET_DASHBOARD = "get_dashboard"
 SERVICE_GET_OCCURRENCE = "get_occurrence"
 SERVICE_UPDATE_CHECKLIST = "update_checklist"
 SERVICE_COMPLETE_OCCURRENCE = "complete_occurrence"
+_LOGGER = logging.getLogger(__name__)
 
 
 def _coordinator(hass: HomeAssistant) -> HallwardenDataCoordinator:
@@ -32,6 +34,13 @@ def _optional_timezone(call: ServiceCall) -> str | None:
 
 def _include_completed(call: ServiceCall) -> bool:
     return bool(call.data.get("include_completed", False))
+
+
+async def _refresh_summary_after_mutation(coordinator: HallwardenDataCoordinator) -> None:
+    try:
+        await coordinator.async_refresh_summary()
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Hallwarden summary refresh after mutation failed", exc_info=True)
 
 
 async def _get_dashboard(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
@@ -57,7 +66,9 @@ async def _update_checklist(hass: HomeAssistant, call: ServiceCall) -> dict[str,
         int(call.data["item_id"]),
         bool(call.data["checked"]),
     )
-    return await coordinator.client.async_get_occurrence(occurrence_id, child_id)
+    response = await coordinator.client.async_get_occurrence(occurrence_id, child_id)
+    await _refresh_summary_after_mutation(coordinator)
+    return response
 
 
 async def _complete_occurrence(hass: HomeAssistant, call: ServiceCall) -> dict[str, Any]:
@@ -66,9 +77,11 @@ async def _complete_occurrence(hass: HomeAssistant, call: ServiceCall) -> dict[s
         int(call.data["occurrence_id"]),
         int(call.data["completed_by_child_id"]),
     )
-    return await coordinator.client.async_get_dashboard(
+    response = await coordinator.client.async_get_dashboard(
         _optional_timezone(call), include_completed=_include_completed(call)
     )
+    await _refresh_summary_after_mutation(coordinator)
+    return response
 
 
 def async_setup_services(hass: HomeAssistant) -> None:

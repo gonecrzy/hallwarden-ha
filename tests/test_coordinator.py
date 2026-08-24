@@ -17,6 +17,37 @@ async def test_coordinator_fetches_system_and_summary(hass, system_payload, ha_s
     assert coordinator.data == {"system": system_payload, "summary": ha_summary_payload}
 
 
+async def test_coordinator_refreshes_summary_without_refetching_system(
+    hass, system_payload, ha_summary_payload
+):
+    refreshed_summary = {
+        **ha_summary_payload,
+        "children": [{**ha_summary_payload["children"][0], "reminder_pending_count": 0}],
+    }
+
+    class FakeClient:
+        system_calls = 0
+        summary_calls = 0
+
+        async def async_get_system(self):
+            self.system_calls += 1
+            return system_payload
+
+        async def async_get_ha_summary(self, timezone=None):
+            self.summary_calls += 1
+            return ha_summary_payload if self.summary_calls == 1 else refreshed_summary
+
+    client = FakeClient()
+    coordinator = HallwardenDataCoordinator(hass, client)
+    await coordinator.async_refresh()
+
+    await coordinator.async_refresh_summary()
+
+    assert client.system_calls == 1
+    assert client.summary_calls == 2
+    assert coordinator.data == {"system": system_payload, "summary": refreshed_summary}
+
+
 async def test_coordinator_rejects_unsupported_api_version(
     hass, system_payload, ha_summary_payload
 ):

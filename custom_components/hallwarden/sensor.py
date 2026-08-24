@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .coordinator import (
     HallwardenDataCoordinator,
     child_entity_key,
+    child_is_active,
     child_name_for_child,
     household_reminder_count,
     instance_id,
@@ -25,9 +26,24 @@ async def async_setup_entry(
 ) -> None:
     coordinator: HallwardenDataCoordinator = entry.runtime_data
     entities: list[SensorEntity] = [HouseholdReminderCountSensor(coordinator, entry.entry_id)]
+    known_child_ids: set[int] = set()
     for child in coordinator.data.get("summary", {}).get("children", []):
         entities.append(ChildReminderCountSensor(coordinator, entry.entry_id, child))
+        known_child_ids.add(int(child["id"]))
     async_add_entities(entities)
+
+    def async_add_new_child_entities() -> None:
+        new_entities = []
+        for child in coordinator.data.get("summary", {}).get("children", []):
+            child_id = int(child["id"])
+            if child_id in known_child_ids:
+                continue
+            known_child_ids.add(child_id)
+            new_entities.append(ChildReminderCountSensor(coordinator, entry.entry_id, child))
+        if new_entities:
+            async_add_entities(new_entities)
+
+    entry.async_on_unload(coordinator.async_add_listener(async_add_new_child_entities))
 
 
 class ChildReminderCountSensor(CoordinatorEntity[HallwardenDataCoordinator], SensorEntity):
@@ -52,6 +68,10 @@ class ChildReminderCountSensor(CoordinatorEntity[HallwardenDataCoordinator], Sen
             self.coordinator.data, self._child_id, self._fallback_name
         )
         return f"{child_name} chore reminder count"
+
+    @property
+    def available(self) -> bool:
+        return super().available and child_is_active(self.coordinator.data, self._child_id)
 
     @property
     def native_value(self) -> int:
