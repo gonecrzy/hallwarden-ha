@@ -27,6 +27,17 @@ The integration needs:
 - Hallwarden API URL, for example `http://hallwarden.local:3000`
 - API token configured on the Hallwarden server with `HALLWARDEN_API_TOKEN`
 
+Hallwarden currently supports one configured instance. This matches its global service
+contract and keeps existing service calls unambiguous. Existing configured entries retain
+their `api_url` and `api_token` unchanged.
+
+## Compatibility note
+
+`hallwarden-household-1` remains the API instance identifier and the namespace for
+existing Home Assistant entity unique IDs. Replacing it independently in Hallwarden would
+cause entity churn for installations that upgrade Hallwarden before this integration, so no
+identifier migration is performed.
+
 ## Development Checks
 
 ```sh
